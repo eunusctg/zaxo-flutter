@@ -1,0 +1,75 @@
+{
+  "// ===========================================================": "",
+  "// ZAXO - Firebase Configuration Placeholder": "",
+  "// ===========================================================": "",
+  "": "",
+  "// IMPORTANT: This is a placeholder file.": "",
+  "// You MUST replace this file with your actual google-services.json": "",
+  "// downloaded from the Firebase Console.": "",
+  "": "",
+  "// Steps to get your real configuration:": "",
+  "// 1. Go to https://console.firebase.google.com/": "",
+  "// 2. Create a new project or select an existing one": "",
+  "// 3. Add an Android app with package name: com.zaxo.app": "",
+  "// 4. Download the google-services.json file": "",
+  "// 5. Replace this placeholder file with the downloaded one": "",
+  "// 6. The file must be placed at: android/app/google-services.json": "",
+  "": "",
+  "// Required Firebase services for Zaxo:": "",
+  "//   - Firebase Authentication (Email, Google, Phone)": "",
+  "//   - Cloud Firestore": "",
+  "//   - Firebase Cloud Messaging": "",
+  "//   - Firebase Storage": "",
+  "//   - Firebase Crashlytics": "",
+  "//   - Firebase Analytics": "",
+  "": "",
+  "// SHA-1 fingerprint for Google Sign-In:": "",
+  "//   Run: ./gradlew signingReport": "",
+  "//   Add the SHA-1 to your Firebase project settings": "",
+  "": "",
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "zaxo-placeholder",
+    "storage_bucket": "zaxo-placeholder.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "android_client_info": {
+          "package_name": "com.zaxo.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zaxo.app",
+            "certificate_hash": "PLACEHOLDER_SHA1"
+          }
+        },
+        {
+          "client_id": "000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "PLACEHOLDER_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude shared preferences that contain sensitive data -->
+    <exclude domain="sharedpref" path="firebase_token.xml" />
+    <exclude domain="sharedpref" path="auth_cache.xml" />
+    <exclude domain="sharedpref" path="zaxo_settings.xml" />
+
+    <!-- Exclude database files -->
+    <exclude domain="database" path="zaxo.db" />
+
+    <!-- Exclude Hive boxes -->
+    <exclude domain="file" path="zaxo_chats.hive" />
+    <exclude domain="file" path="zaxo_messages.hive" />
+    <exclude domain="file" path="zaxo_settings.hive" />
+</full-backup-content>

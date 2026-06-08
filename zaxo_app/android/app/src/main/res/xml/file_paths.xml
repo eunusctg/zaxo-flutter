@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Shared internal storage -->
+    <files-path
+        name="internal_files"
+        path="." />
+
+    <!-- Shared cache storage -->
+    <cache-path
+        name="cache_files"
+        path="." />
+
+    <!-- External storage -->
+    <external-files-path
+        name="external_files"
+        path="." />
+
+    <!-- External cache -->
+    <external-cache-path
+        name="external_cache"
+        path="." />
+
+    <!-- Shared media files -->
+    <external-files-path
+        name="shared_images"
+        path="Pictures/" />
+
+    <external-files-path
+        name="shared_videos"
+        path="Movies/" />
+
+    <external-files-path
+        name="shared_audio"
+        path="Music/" />
+
+    <external-files-path
+        name="shared_documents"
+        path="Documents/" />
+
+    <!-- Downloaded files -->
+    <external-files-path
+        name="downloads"
+        path="Download/" />
+</paths>
