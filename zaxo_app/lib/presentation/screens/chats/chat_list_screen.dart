@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zaxo/core/constants/app_colors.dart';
-import 'package:zaxo/core/constants/app_dimensions.dart';
-import 'package:zaxo/presentation/widgets/profile_avatar.dart';
+import 'package:zaxo/core/utils/date_formatter.dart';
+import 'package:zaxo/domain/entities/chat.dart';
 import 'package:zaxo/domain/entities/message.dart';
+import 'package:zaxo/presentation/blocs/chat/chat_bloc.dart';
+import 'package:zaxo/presentation/blocs/chat/chat_event.dart';
+import 'package:zaxo/presentation/blocs/chat/chat_state.dart';
+import 'package:zaxo/presentation/widgets/profile_avatar.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -16,82 +21,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
   bool _isSearching = false;
   final _searchController = TextEditingController();
 
-  // Demo chat data
-  final List<_DemoChat> _chats = const [
-    _DemoChat(
-      name: 'Sarah Wilson',
-      lastMessage: 'Hey! How are you doing?',
-      time: '2m ago',
-      unreadCount: 3,
-      isOnline: true,
-      messageStatus: MessageStatus.read,
-      avatarLetter: 'S',
-    ),
-    _DemoChat(
-      name: 'Alex Chen',
-      lastMessage: 'The project looks amazing! 🚀',
-      time: '15m ago',
-      unreadCount: 1,
-      isOnline: true,
-      messageStatus: MessageStatus.delivered,
-      avatarLetter: 'A',
-    ),
-    _DemoChat(
-      name: 'Zaxo AI',
-      lastMessage: 'I can help you with anything! Just ask.',
-      time: '1h ago',
-      unreadCount: 0,
-      isOnline: true,
-      messageStatus: MessageStatus.read,
-      avatarLetter: 'Z',
-      isAI: true,
-    ),
-    _DemoChat(
-      name: 'Design Team',
-      lastMessage: 'Mike: New mockups are ready',
-      time: '2h ago',
-      unreadCount: 5,
-      isOnline: false,
-      isGroup: true,
-      avatarLetter: 'D',
-    ),
-    _DemoChat(
-      name: 'Emma Davis',
-      lastMessage: 'See you tomorrow!',
-      time: 'Yesterday',
-      unreadCount: 0,
-      isOnline: false,
-      messageStatus: MessageStatus.read,
-      avatarLetter: 'E',
-    ),
-    _DemoChat(
-      name: 'James Park',
-      lastMessage: 'Thanks for the help 👍',
-      time: 'Yesterday',
-      unreadCount: 0,
-      isOnline: false,
-      messageStatus: MessageStatus.read,
-      avatarLetter: 'J',
-    ),
-    _DemoChat(
-      name: 'Lisa Wang',
-      lastMessage: 'The meeting is at 3 PM',
-      time: 'Mon',
-      unreadCount: 0,
-      isOnline: true,
-      messageStatus: MessageStatus.read,
-      avatarLetter: 'L',
-    ),
-    _DemoChat(
-      name: 'Dev Community',
-      lastMessage: 'Tom: Flutter 4.0 is incredible',
-      time: 'Sun',
-      unreadCount: 12,
-      isOnline: false,
-      isGroup: true,
-      avatarLetter: 'D',
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    // Trigger chat loading when this screen is first built
+    context.read<ChatBloc>().add(const ChatStarted());
+  }
 
   @override
   void dispose() {
@@ -114,7 +49,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   hintStyle: TextStyle(color: AppColors.textSecondary),
                   border: InputBorder.none,
                 ),
-                onChanged: (_) => setState(() {}),
+                onChanged: (query) {
+                  context.read<ChatBloc>().add(ChatSearchQueryChanged(query: query));
+                },
               )
             : const Text(
                 'Zaxo',
@@ -131,7 +68,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
             onPressed: () {
               setState(() {
                 _isSearching = !_isSearching;
-                if (!_isSearching) _searchController.clear();
+                if (!_isSearching) {
+                  _searchController.clear();
+                  context.read<ChatBloc>().add(const ChatSearchQueryChanged(query: ''));
+                }
               });
             },
           ),
@@ -141,11 +81,26 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
         ],
       ),
-      body: _chats.isEmpty
-          ? _buildEmptyState()
-          : ListView.separated(
+      body: BlocBuilder<ChatBloc, ChatState>(
+        builder: (context, state) {
+          if (state is ChatLoading || state is ChatInitial) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            );
+          }
+
+          if (state is ChatError) {
+            return _buildErrorState(state.message);
+          }
+
+          if (state is ChatLoaded) {
+            final chats = state.filteredChats;
+            if (chats.isEmpty) {
+              return _buildEmptyState();
+            }
+            return ListView.separated(
               padding: const EdgeInsets.only(top: 8, bottom: 80),
-              itemCount: _chats.length,
+              itemCount: chats.length,
               separatorBuilder: (_, __) => Divider(
                 color: AppColors.outline.withValues(alpha: 0.2),
                 indent: 76,
@@ -153,12 +108,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 height: 1,
               ),
               itemBuilder: (context, index) {
-                final chat = _chats[index];
-                return _ChatListItem(chat: chat, onTap: () => context.go('/chat/${index}'));
+                final chat = chats[index];
+                return _ChatListItem(
+                  chat: chat,
+                  onTap: () => context.go('/chat/${chat.id}'),
+                );
               },
-            ),
+            );
+          }
+
+          return _buildEmptyState();
+        },
+      ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        onPressed: () => context.go('/contacts'),
         backgroundColor: AppColors.primary,
         child: const Icon(Icons.chat, color: Colors.white),
       ),
@@ -186,12 +149,66 @@ class _ChatListScreenState extends State<ChatListScreen> {
       ),
     );
   }
+
+  Widget _buildErrorState(String message) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.error_outline, size: 64, color: AppColors.error),
+          const SizedBox(height: 16),
+          Text(
+            'Something went wrong',
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          TextButton(
+            onPressed: () => context.read<ChatBloc>().add(const ChatRefreshed()),
+            child: Text('Retry', style: TextStyle(color: AppColors.primary)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ChatListItem extends StatelessWidget {
   const _ChatListItem({required this.chat, required this.onTap});
-  final _DemoChat chat;
+  final Chat chat;
   final VoidCallback onTap;
+
+  /// Determine the display name for the chat.
+  String get _displayName {
+    if (chat.isGroup) return chat.groupName ?? 'Group';
+    // For 1-on-1 chats, use the other participant's name
+    // (participants list may be empty initially)
+    if (chat.participants.isNotEmpty) {
+      return chat.participants.first.name;
+    }
+    return chat.groupName ?? 'Chat';
+  }
+
+  /// Whether this is an AI chat.
+  bool get _isAI {
+    final name = _displayName.toLowerCase();
+    return name.contains('zaxo ai') || chat.id.toLowerCase().contains('ai');
+  }
+
+  /// Get the online status for non-group chats.
+  bool get _isOnline {
+    if (chat.isGroup) return false;
+    if (chat.participants.isNotEmpty) return chat.participants.first.isOnline;
+    return false;
+  }
+
+  /// Get the last message status.
+  MessageStatus? get _lastMessageStatus => chat.lastMessage?.status;
 
   @override
   Widget build(BuildContext context) {
@@ -203,11 +220,11 @@ class _ChatListItem extends StatelessWidget {
           children: [
             // Avatar
             ProfileAvatar(
-              name: chat.name,
+              name: _displayName,
               size: AvatarSize.md,
-              isOnline: chat.isOnline,
-              showOnlineIndicator: chat.isOnline,
-              backgroundColor: chat.isAI ? AppColors.tertiary : null,
+              isOnline: _isOnline,
+              showOnlineIndicator: _isOnline,
+              backgroundColor: _isAI ? AppColors.tertiary : null,
             ),
 
             const SizedBox(width: 12),
@@ -226,7 +243,7 @@ class _ChatListItem extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                chat.name,
+                                _displayName,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 16,
@@ -237,7 +254,7 @@ class _ChatListItem extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (chat.isAI) ...[
+                            if (_isAI) ...[
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -259,13 +276,14 @@ class _ChatListItem extends StatelessWidget {
                         ),
                       ),
                       // Time
-                      Text(
-                        chat.time,
-                        style: TextStyle(
-                          color: chat.unreadCount > 0 ? AppColors.secondary : AppColors.textSecondary,
-                          fontSize: 12,
+                      if (chat.lastMessageTime != null)
+                        Text(
+                          DateFormatter.formatChatListTime(chat.lastMessageTime!),
+                          style: TextStyle(
+                            color: chat.unreadCount > 0 ? AppColors.secondary : AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
                         ),
-                      ),
                     ],
                   ),
 
@@ -274,16 +292,16 @@ class _ChatListItem extends StatelessWidget {
                   Row(
                     children: [
                       // Message status
-                      if (chat.messageStatus != null && !chat.isGroup)
+                      if (_lastMessageStatus != null && !chat.isGroup)
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
-                          child: _StatusIcon(status: chat.messageStatus!),
+                          child: _StatusIcon(status: _lastMessageStatus!),
                         ),
 
                       // Last message
                       Expanded(
                         child: Text(
-                          chat.lastMessage,
+                          chat.lastMessageText ?? '',
                           style: TextStyle(
                             color: chat.unreadCount > 0 ? AppColors.textPrimary : AppColors.textSecondary,
                             fontSize: 13,
@@ -347,30 +365,4 @@ class _StatusIcon extends StatelessWidget {
         return const Icon(Icons.error_outline, size: 14, color: AppColors.error);
     }
   }
-}
-
-class _DemoChat {
-  final String name;
-  final String lastMessage;
-  final String time;
-  final int unreadCount;
-  final bool isOnline;
-  final MessageStatus? messageStatus;
-  final String avatarLetter;
-  final bool isGroup;
-  final bool isAI;
-  final bool isMuted;
-
-  const _DemoChat({
-    required this.name,
-    required this.lastMessage,
-    required this.time,
-    this.unreadCount = 0,
-    this.isOnline = false,
-    this.messageStatus,
-    required this.avatarLetter,
-    this.isGroup = false,
-    this.isAI = false,
-    this.isMuted = false,
-  });
 }

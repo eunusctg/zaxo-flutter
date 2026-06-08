@@ -3,15 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'firebase_options.dart';
 import 'core/constants/app_colors.dart';
-import 'core/theme/app_theme.dart';
+import 'di/injection_container.dart';
 import 'app.dart';
 
 void main() async {
@@ -36,6 +34,9 @@ void main() async {
   await Hive.openBox('settings');
   await Hive.openBox('auth');
   await Hive.openBox('cache');
+
+  // Dependency Injection
+  await setup();
 
   // System UI
   SystemChrome.setSystemUIOverlayStyle(

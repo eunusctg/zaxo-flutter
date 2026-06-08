@@ -1,9 +1,14 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zaxo/core/constants/app_colors.dart';
 import 'package:zaxo/core/constants/app_dimensions.dart';
 import 'package:zaxo/core/utils/date_formatter.dart';
 import 'package:zaxo/domain/entities/message.dart';
+import 'package:zaxo/presentation/blocs/message/message_bloc.dart';
+import 'package:zaxo/presentation/blocs/message/message_event.dart';
+import 'package:zaxo/presentation/blocs/message/message_state.dart';
 import 'package:zaxo/presentation/widgets/profile_avatar.dart';
 import 'package:zaxo/presentation/widgets/typing_indicator.dart';
 
@@ -19,32 +24,23 @@ class _ChatScreenState extends State<ChatScreen> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
   final _inputFocusNode = FocusNode();
-  bool _isTyping = false;
-  bool _showEmoji = false;
-  bool _showAttach = false;
-
-  // Demo messages
-  late List<Message> _messages;
+  bool _showLocalTyping = false; // Local typing indicator for AI chats
+  String _chatName = 'Chat';
+  bool _isOnline = false;
+  bool _isAIChat = false;
+  int _prevMessageCount = 0;
 
   @override
   void initState() {
     super.initState();
-    _messages = _generateDemoMessages();
-    _scrollToBottom();
-  }
+    // Determine chat properties from chatId
+    _isAIChat = widget.chatId.toLowerCase().contains('ai') ||
+        widget.chatId.toLowerCase().contains('zaxo');
+    _chatName = _isAIChat ? 'Zaxo AI' : 'Chat';
+    _isOnline = _isAIChat; // AI is always "online"
 
-  List<Message> _generateDemoMessages() {
-    final now = DateTime.now();
-    return [
-      Message(id: '1', chatId: widget.chatId, senderId: 'other', content: 'Hey! How are you? 👋', createdAt: now.subtract(const Duration(hours: 2)), status: MessageStatus.read),
-      Message(id: '2', chatId: widget.chatId, senderId: 'me', content: "I'm doing great! Just finished the new design for Zaxo.", createdAt: now.subtract(const Duration(hours: 2)).add(const Duration(minutes: 5)), status: MessageStatus.read),
-      Message(id: '3', chatId: widget.chatId, senderId: 'other', content: 'That sounds awesome! Can I see a preview?', createdAt: now.subtract(const Duration(hours: 2)).add(const Duration(minutes: 8)), status: MessageStatus.read),
-      Message(id: '4', chatId: widget.chatId, senderId: 'me', content: 'Sure! Let me share it with you. The glassmorphism effects look really clean on the dark theme.', createdAt: now.subtract(const Duration(hours: 1)).add(const Duration(minutes: 2)), status: MessageStatus.read),
-      Message(id: '5', chatId: widget.chatId, senderId: 'other', content: 'The gradient bubbles are 🔥 How did you implement the blur effect?', createdAt: now.subtract(const Duration(hours: 1)).add(const Duration(minutes: 10)), status: MessageStatus.read),
-      Message(id: '6', chatId: widget.chatId, senderId: 'me', content: 'Used BackdropFilter with ImageFilter.blur in Flutter. Works great on both iOS and Android!', createdAt: now.subtract(const Duration(minutes: 30)), status: MessageStatus.delivered),
-      Message(id: '7', chatId: widget.chatId, senderId: 'other', content: 'Nice! The animations are so smooth too. Love the typing indicator 💜', createdAt: now.subtract(const Duration(minutes: 5)), status: MessageStatus.read),
-      Message(id: '8', chatId: widget.chatId, senderId: 'me', content: 'Thanks! flutter_animate makes it really easy to add spring animations.', createdAt: now.subtract(const Duration(minutes: 2)), status: MessageStatus.delivered),
-    ];
+    // Load messages for this chat
+    context.read<MessageBloc>().add(MessageLoadRequested(chatId: widget.chatId));
   }
 
   void _scrollToBottom() {
@@ -63,80 +59,18 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
 
-    setState(() {
-      _messages = [
-        ..._messages,
-        Message(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
+    context.read<MessageBloc>().add(MessageSent(
           chatId: widget.chatId,
-          senderId: 'me',
           content: text,
-          createdAt: DateTime.now(),
-          status: MessageStatus.sending,
-        ),
-      ];
-    });
+        ));
     _messageController.clear();
     _scrollToBottom();
 
-    // Simulate auto-reply
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() {
-          // Mark sent message as delivered
-          _messages = _messages.map((m) {
-            if (m.senderId == 'me' && m.status == MessageStatus.sending) {
-              return m.copyWith(status: MessageStatus.delivered);
-            }
-            return m;
-          }).toList();
-
-          _isTyping = true;
-        });
-
-        Future.delayed(const Duration(seconds: 2), () {
-          if (mounted) {
-            setState(() {
-              _isTyping = false;
-              _messages = [
-                ..._messages,
-                Message(
-                  id: DateTime.now().millisecondsSinceEpoch.toString(),
-                  chatId: widget.chatId,
-                  senderId: 'other',
-                  content: _getAutoReply(text),
-                  createdAt: DateTime.now(),
-                  status: MessageStatus.read,
-                ),
-              ];
-
-              // Mark our messages as read
-              _messages = _messages.map((m) {
-                if (m.senderId == 'me' && m.status == MessageStatus.delivered) {
-                  return m.copyWith(status: MessageStatus.read);
-                }
-                return m;
-              }).toList();
-            });
-            _scrollToBottom();
-          }
-        });
-      }
-    });
-  }
-
-  String _getAutoReply(String message) {
-    final replies = [
-      "That's really cool! 😄",
-      "I totally agree with you on that!",
-      "Let me think about it and get back to you.",
-      "Sounds like a great plan! 👍",
-      "Wow, I didn't know that! Thanks for sharing.",
-      "Haha, that made me laugh 😂",
-      "I'm on it! Will update you soon.",
-      "Perfect, let's do it! 🚀",
-    ];
-    return replies[DateTime.now().millisecond % replies.length];
+    // Show local typing indicator for AI chats — the actual AI response
+    // will arrive via the Firebase real-time stream handled by MessageBloc.
+    if (_isAIChat) {
+      setState(() => _showLocalTyping = true);
+    }
   }
 
   void _showAttachmentSheet() {
@@ -215,6 +149,8 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
+  String get _currentUserId => FirebaseAuth.instance.currentUser?.uid ?? 'me';
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -226,20 +162,31 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
         title: Row(
           children: [
-            const ProfileAvatar(name: 'Sarah', size: AvatarSize.sm, isOnline: true, showOnlineIndicator: true),
+            ProfileAvatar(
+              name: _chatName,
+              size: AvatarSize.sm,
+              isOnline: _isOnline,
+              showOnlineIndicator: _isOnline,
+              backgroundColor: _isAIChat ? AppColors.tertiary : null,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Sarah Wilson',
-                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600, fontFamily: 'Inter'),
+                  Text(
+                    _chatName,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Inter',
+                    ),
                   ),
                   Text(
-                    _isTyping ? 'typing...' : 'Online',
+                    _showLocalTyping ? 'typing...' : (_isOnline ? 'Online' : 'Offline'),
                     style: TextStyle(
-                      color: _isTyping ? AppColors.secondary : AppColors.textSecondary,
+                      color: _showLocalTyping ? AppColors.secondary : AppColors.textSecondary,
                       fontSize: 12,
                     ),
                   ),
@@ -287,32 +234,108 @@ class _ChatScreenState extends State<ChatScreen> {
 
           // Messages
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: _messages.length + (_isTyping ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (_isTyping && index == _messages.length) {
-                  return Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const TypingIndicator(visible: true, dotSize: 6),
+            child: BlocConsumer<MessageBloc, MessageState>(
+              listener: (context, state) {
+                // When new messages arrive (from Firebase real-time stream),
+                // dismiss the local typing indicator and scroll to bottom.
+                if (state is MessageLoaded) {
+                  if (state.messages.length > _prevMessageCount) {
+                    // New message(s) arrived
+                    if (_showLocalTyping) {
+                      // Check if any new message is from someone else (AI/other user)
+                      final newMessages = state.messages.skip(_prevMessageCount);
+                      final hasOtherMessage = newMessages.any(
+                        (m) => m.senderId != _currentUserId,
+                      );
+                      if (hasOtherMessage) {
+                        setState(() => _showLocalTyping = false);
+                      }
+                    }
+                    _scrollToBottom();
+                  }
+                  _prevMessageCount = state.messages.length;
+                }
+              },
+              builder: (context, state) {
+                if (state is MessageLoading || state is MessageInitial) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  );
+                }
+
+                if (state is MessageError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.error_outline, size: 48, color: AppColors.error),
+                        const SizedBox(height: 12),
+                        Text(
+                          state.message,
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   );
                 }
 
-                final message = _messages[index];
-                final isMine = message.senderId == 'me';
-                final showTail = index == _messages.length - 1 ||
-                    _messages[index + 1].senderId != message.senderId;
+                List<Message> messages = [];
+                if (state is MessageLoaded) {
+                  messages = state.messages;
+                } else if (state is MessageSending) {
+                  messages = state.messages;
+                }
 
-                return _buildMessageBubble(message, isMine, showTail);
+                if (messages.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.chat_bubble_outline, size: 48, color: AppColors.outline),
+                        const SizedBox(height: 12),
+                        Text(
+                          'No messages yet',
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Say hello! 👋',
+                          style: TextStyle(color: AppColors.textSecondary.withValues(alpha: 0.6), fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                return ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: messages.length + (_showLocalTyping ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (_showLocalTyping && index == messages.length) {
+                      return Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceVariant,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const TypingIndicator(visible: true, dotSize: 6),
+                        ),
+                      );
+                    }
+
+                    final message = messages[index];
+                    final isMine = message.senderId == _currentUserId;
+                    final showTail = index == messages.length - 1 ||
+                        messages[index + 1].senderId != message.senderId;
+
+                    return _buildMessageBubble(message, isMine, showTail);
+                  },
+                );
               },
             ),
           ),

@@ -515,6 +515,33 @@ class FirebaseDatabaseService {
     }
   }
 
+  /// Partially updates a message identified by [chatId] and [messageId].
+  ///
+  /// Only the keys present in [updates] are written; other fields are left
+  /// untouched.
+  Future<void> updateMessage(
+    String chatId,
+    String messageId,
+    Map<String, dynamic> updates,
+  ) async {
+    try {
+      await _messagesRef.child(chatId).child(messageId).update(updates);
+    } catch (e) {
+      throw Exception('Failed to update message: $e');
+    }
+  }
+
+  /// Updates a call entry identified by [callId].
+  ///
+  /// Only the keys present in [updates] are written.
+  Future<void> updateCall(String callId, Map<String, dynamic> updates) async {
+    try {
+      await _callsRef.child(callId).update(updates);
+    } catch (e) {
+      throw Exception('Failed to update call: $e');
+    }
+  }
+
   /// Generates a new UUID v4.
   String generateId() => _uuid.v4();
 }

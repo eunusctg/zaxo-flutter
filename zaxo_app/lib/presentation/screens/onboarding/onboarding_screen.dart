@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zaxo/core/constants/app_colors.dart';
 import 'package:zaxo/core/constants/app_dimensions.dart';
 
@@ -35,6 +36,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
   ];
 
+  Future<void> _completeOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('onboarding_seen', true);
+    if (mounted) context.go('/auth');
+  }
+
   void _goToNext() {
     if (_currentPage < _pages.length - 1) {
       _pageController.nextPage(
@@ -42,12 +49,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         curve: Curves.easeInOutCubic,
       );
     } else {
-      context.go('/auth');
+      _completeOnboarding();
     }
   }
 
   void _skip() {
-    context.go('/auth');
+    _completeOnboarding();
   }
 
   @override
