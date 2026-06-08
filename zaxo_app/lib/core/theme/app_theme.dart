@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
@@ -440,6 +438,8 @@ class AppTheme {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tint = tintColor ?? (isDark ? Colors.white : Colors.black);
 
+    // Note: For glassmorphism, use BackdropFilter widget wrapping
+    // This returns a basic decoration for use in non-BackdropFilter contexts
     return BoxDecoration(
       color: tint.withValues(alpha: opacity),
       borderRadius: BorderRadius.circular(radius),
@@ -449,10 +449,6 @@ class AppTheme {
                 ? Colors.white.withValues(alpha: 0.08)
                 : Colors.white.withValues(alpha: 0.3)),
         width: borderWidth,
-      ),
-      backgroundFilter: ImageFilter.blur(
-        sigmaX: blurSigma,
-        sigmaY: blurSigma,
       ),
     );
   }

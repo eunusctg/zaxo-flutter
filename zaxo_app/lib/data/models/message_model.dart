@@ -93,12 +93,16 @@ class MessageModel {
   /// Convert MessageStatus to string.
   static String messageStatusToString(MessageStatus status) {
     switch (status) {
+      case MessageStatus.sending:
+        return 'sending';
       case MessageStatus.sent:
         return 'sent';
       case MessageStatus.delivered:
         return 'delivered';
       case MessageStatus.read:
         return 'read';
+      case MessageStatus.failed:
+        return 'failed';
     }
   }
 

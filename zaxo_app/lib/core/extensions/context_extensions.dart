@@ -22,19 +22,17 @@ extension ContextExtensions on BuildContext {
   // ── Theme shortcuts ────────────────────────────────────
 
   /// The current [TextTheme].
-  TextTheme get textTheme => Theme.textTheme(this);
+  TextTheme get textTheme => Theme.of(this).textTheme;
 
   /// The current [ColorScheme].
-  ColorScheme get colorScheme => Theme.colorScheme(this);
+  ColorScheme get colorScheme => Theme.of(this).colorScheme;
 
   /// Whether the current theme is dark.
-  bool get isDarkMode => Theme.brightness(this) == Brightness.dark;
+  bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
 
   // ── SnackBar ───────────────────────────────────────────
 
   /// Shows a [SnackBar] with the given [message].
-  ///
-  /// Set [isError] to `true` to display the message in red.
   void showSnackBar(String message, {bool isError = false}) {
     if (!mounted) return;
     ScaffoldMessenger.maybeOf(this)?.hideCurrentSnackBar();
@@ -52,61 +50,5 @@ extension ContextExtensions on BuildContext {
         ),
       ),
     );
-  }
-
-  // ── Loading Dialog ─────────────────────────────────────
-
-  /// Shows a modal loading dialog with a circular progress indicator.
-  void showLoadingDialog({String? message}) {
-    if (!mounted) return;
-    showDialog(
-      context: this,
-      barrierDismissible: false,
-      useRootNavigator: true,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: Center(
-          child: Card(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator.adaptive(),
-                  if (message != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      message,
-                      style: Theme.of(this).textTheme.bodyMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Hides the loading dialog (if visible).
-  void hideLoadingDialog() {
-    if (!mounted) return;
-    Navigator.of(this, rootNavigator: true).popUntil((route) {
-      // Pop only dialog routes; stop at the first non-dialog route.
-      return !route.isFirst && route is! DialogRoute;
-    });
-    // If the top-most route IS a dialog, pop it once.
-    final navigator = Navigator.of(this, rootNavigator: true);
-    if (navigator.canPop()) {
-      final currentRoute = ModalRoute.of(this);
-      if (currentRoute is DialogRoute) {
-        navigator.pop();
-      }
-    }
   }
 }

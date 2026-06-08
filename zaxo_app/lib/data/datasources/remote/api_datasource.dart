@@ -256,7 +256,7 @@ class ApiDataSource {
   Future<String> uploadFile(dynamic file) async {
     final formData = FormData.fromMap({
       'file': await MultipartFile.fromFile(
-        file is String ? file : file.path,
+        file is String ? file : file.path as String,
       ),
     });
 

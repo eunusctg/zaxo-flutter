@@ -1,458 +1,107 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:zaxo/core/constants/app_colors.dart';
 import 'package:zaxo/core/constants/app_dimensions.dart';
-import 'package:zaxo/core/constants/app_animations.dart';
-import 'package:zaxo/core/theme/app_theme.dart';
-import 'package:zaxo/core/extensions/context_extensions.dart';
-import 'package:zaxo/core/utils/date_formatter.dart';
-import 'package:zaxo/data/models/status_model.dart';
-import 'package:zaxo/domain/entities/status.dart';
-import 'package:zaxo/presentation/blocs/status/status_bloc.dart';
-import 'package:zaxo/presentation/blocs/status/status_event.dart';
-import 'package:zaxo/presentation/blocs/status/status_state.dart';
 import 'package:zaxo/presentation/widgets/profile_avatar.dart';
-import 'package:zaxo/presentation/widgets/status_ring.dart';
-import 'package:zaxo/presentation/widgets/shimmer_loading.dart';
 
-/// Status screen showing "My Status" section and recent contact updates.
-class StatusListScreen extends StatefulWidget {
+class StatusListScreen extends StatelessWidget {
   const StatusListScreen({super.key});
-
-  @override
-  State<StatusListScreen> createState() => _StatusListScreenState();
-}
-
-class _StatusListScreenState extends State<StatusListScreen> {
-  @override
-  void initState() {
-    super.initState();
-    context.read<StatusBloc>().add(const StatusLoadRequested());
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Status'),
+        backgroundColor: AppColors.surface,
+        title: const Text(
+          'Status',
+          style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700, fontSize: 24, color: Colors.white),
+        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {
-              // TODO: Search
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: () {
-              // TODO: More options
-            },
-          ),
+          IconButton(icon: Icon(Icons.search, color: AppColors.textSecondary), onPressed: () {}),
+          IconButton(icon: Icon(Icons.more_vert, color: AppColors.textSecondary), onPressed: () {}),
         ],
       ),
-      body: BlocBuilder<StatusBloc, StatusState>(
-        builder: (context, state) {
-          if (state is StatusLoading) {
-            return const ListItemShimmer(itemCount: 6);
-          }
-
-          if (state is StatusError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.error_outline,
-                    size: 48,
-                    color: context.colorScheme.error,
-                  ),
-                  const SizedBox(height: AppDimensions.paddingMd),
-                  Text(
-                    'Failed to load statuses',
-                    style: context.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: AppDimensions.paddingLg),
-                  FilledButton(
-                    onPressed: () {
-                      context
-                          .read<StatusBloc>()
-                          .add(const StatusLoadRequested());
-                    },
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          if (state is StatusLoaded) {
-            final statusesByUser = state.statusesByUser;
-            final userIds = state.userIds;
-
-            return RefreshIndicator(
-              onRefresh: () async {
-                context.read<StatusBloc>().add(const StatusLoadRequested());
-              },
-              child: CustomScrollView(
-                slivers: [
-                  // My Status section
-                  SliverToBoxAdapter(child: _MyStatusSection()),
-
-                  // Divider
-                  const SliverToBoxAdapter(
-                    child: Divider(height: 1),
-                  ),
-
-                  // Recent updates header
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppDimensions.paddingLg,
-                        AppDimensions.paddingLg,
-                        AppDimensions.paddingLg,
-                        AppDimensions.paddingSm,
-                      ),
-                      child: Text(
-                        'Recent updates',
-                        style: context.textTheme.titleSmall?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Horizontal scrollable list of contacts with status rings
-                  SliverToBoxAdapter(
-                    child: _HorizontalStatusList(
-                      userIds: userIds,
-                      statusesByUser: statusesByUser,
-                    ),
-                  ),
-
-                  // Vertical list of status updates
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final userId = userIds[index];
-                        final userStatuses = statusesByUser[userId] ?? [];
-                        if (userStatuses.isEmpty) return const SizedBox.shrink();
-                        final latestStatus = userStatuses.last;
-                        final hasUnviewed =
-                            userStatuses.any((s) => !s.isViewedByMe);
-
-                        return _StatusListItem(
-                          status: latestStatus,
-                          statusCount: userStatuses.length,
-                          hasUnviewed: hasUnviewed,
-                          onTap: () {
-                            context.read<StatusBloc>().add(
-                                  StatusSelected(userId: userId),
-                                );
-                            // Navigate to status viewer
-                            context.push('/status/view/$userId');
-                          },
-                        )
-                            .animate()
-                            .fadeIn(
-                              duration: AppAnimations.durationNormal,
-                              delay: AppAnimations.staggerAt(index),
-                            )
-                            .slideX(
-                              begin: 0.05,
-                              end: 0,
-                              duration: AppAnimations.durationNormal,
-                              delay: AppAnimations.staggerAt(index),
-                            );
-                      },
-                      childCount: userIds.length,
-                    ),
-                  ),
-
-                  // Bottom padding for FAB
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: 80),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          return const SizedBox.shrink();
-        },
-      ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 80),
         children: [
-          // Text status FAB
-          FloatingActionButton.small(
-            heroTag: 'text_status',
-            onPressed: () {
-              context.push('/status/create');
-            },
-            backgroundColor: AppColors.surfaceVariant,
-            child: Icon(
-              Icons.edit,
-              color: AppColors.primary,
-              size: AppDimensions.iconLg,
-            ),
-          ),
-          const SizedBox(height: AppDimensions.paddingSm),
-          // Camera status FAB
-          FloatingActionButton(
-            heroTag: 'camera_status',
-            onPressed: () {
-              context.push('/status/create');
-            },
-            child: const Icon(Icons.camera_alt),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "My Status" section at the top with gradient border ring.
-class _MyStatusSection extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppDimensions.paddingLg),
-      child: Row(
-        children: [
-          // Avatar with gradient border ring
-          GestureDetector(
-            onTap: () {
-              // TODO: View my status or add new
-              context.push('/status/create');
-            },
-            child: Stack(
-              clipBehavior: Clip.none,
+          // My Status
+          ListTile(
+            leading: Stack(
               children: [
-                StatusRing(
-                  segmentCount: 1,
-                  isViewed: false,
-                  size: AppDimensions.avatarLg + AppDimensions.statusRingWidth * 4,
-                  ringWidth: AppDimensions.statusRingWidth,
-                  gap: AppDimensions.statusRingGap,
-                  child: Padding(
-                    padding: EdgeInsets.all(
-                      AppDimensions.statusRingWidth * 2 + AppDimensions.statusRingGap,
-                    ),
-                    child: const ProfileAvatar(
-                      name: 'Me',
-                      size: AvatarSize.lg,
-                    ),
-                  ),
-                ),
-                // Add button overlay
+                const ProfileAvatar(name: 'Me', size: AvatarSize.md),
                 Positioned(
                   right: -2,
                   bottom: -2,
                   child: Container(
-                    width: 24,
-                    height: 24,
+                    width: 22,
+                    height: 22,
                     decoration: BoxDecoration(
                       gradient: AppColors.primaryGradient,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: context.scaffoldBackgroundColor,
-                        width: 2,
-                      ),
+                      border: Border.all(color: AppColors.surface, width: 2),
                     ),
-                    child: const Icon(
-                      Icons.add,
-                      color: Colors.white,
-                      size: 14,
-                    ),
+                    child: const Icon(Icons.add, size: 12, color: Colors.white),
                   ),
                 ),
               ],
             ),
+            title: const Text('My Status', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
+            subtitle: Text('Tap to add status update', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            onTap: () => context.go('/status/create'),
           ),
 
-          const SizedBox(width: AppDimensions.paddingLg),
+          Divider(color: AppColors.outline.withValues(alpha: 0.2), indent: 16, endIndent: 16),
 
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'My Status',
-                  style: context.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Tap to add status update',
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+          // Recent updates header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              'Recent updates',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600),
             ),
           ),
+
+          // Status items
+          _statusItem(context, 'Sarah Wilson', 'Today, 10:30 AM', false, 2),
+          _statusItem(context, 'Alex Chen', 'Today, 9:15 AM', false, 1),
+          _statusItem(context, 'Emma Davis', 'Today, 8:00 AM', true, 1),
+          _statusItem(context, 'Lisa Wang', 'Yesterday, 11:45 PM', false, 3),
+          _statusItem(context, 'Design Team', 'Yesterday, 6:30 PM', true, 1),
+
+          Divider(color: AppColors.outline.withValues(alpha: 0.2), indent: 16, endIndent: 16),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              'Viewed updates',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+
+          _statusItem(context, 'James Park', 'Yesterday, 3:20 PM', true, 1),
+          _statusItem(context, 'Mike Johnson', 'Yesterday, 1:00 PM', true, 1),
         ],
       ),
-    );
-  }
-}
-
-/// Horizontal scrollable list of contacts with status rings.
-class _HorizontalStatusList extends StatelessWidget {
-  const _HorizontalStatusList({
-    required this.userIds,
-    required this.statusesByUser,
-  });
-
-  final List<String> userIds;
-  final Map<String, List<Status>> statusesByUser;
-
-  @override
-  Widget build(BuildContext context) {
-    if (userIds.isEmpty) return const SizedBox.shrink();
-
-    return SizedBox(
-      height: 110,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.paddingLg,
-        ),
-        itemCount: userIds.length,
-        separatorBuilder: (_, __) =>
-            const SizedBox(width: AppDimensions.paddingMd),
-        itemBuilder: (context, index) {
-          final userId = userIds[index];
-          final userStatuses = statusesByUser[userId] ?? [];
-          if (userStatuses.isEmpty) return const SizedBox.shrink();
-          final latestStatus = userStatuses.last;
-          final hasUnviewed = userStatuses.any((s) => !s.isViewedByMe);
-
-          return GestureDetector(
-            onTap: () {
-              context.read<StatusBloc>().add(
-                    StatusSelected(userId: userId),
-                  );
-              context.push('/status/view/$userId');
-            },
-            child: Column(
-              children: [
-                StatusRing(
-                  segmentCount: userStatuses.length,
-                  isViewed: !hasUnviewed,
-                  size: AppDimensions.avatarMd + AppDimensions.statusRingWidth * 4,
-                  ringWidth: AppDimensions.statusRingWidth,
-                  gap: AppDimensions.statusRingGap,
-                  child: Padding(
-                    padding: EdgeInsets.all(
-                      AppDimensions.statusRingWidth * 2 + AppDimensions.statusRingGap,
-                    ),
-                    child: ProfileAvatar(
-                      name: latestStatus.userName ?? 'User',
-                      imageUrl: latestStatus.userPhotoUrl,
-                      size: AvatarSize.md,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: 72,
-                  child: Text(
-                    latestStatus.userName ?? 'User',
-                    style: context.textTheme.labelSmall?.copyWith(
-                      color: context.colorScheme.onSurface,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          )
-              .animate()
-              .fadeIn(
-                duration: AppAnimations.durationNormal,
-                delay: AppAnimations.staggerAt(index),
-              )
-              .scale(
-                begin: const Offset(0.8, 0.8),
-                end: const Offset(1.0, 1.0),
-                duration: AppAnimations.durationNormal,
-                delay: AppAnimations.staggerAt(index),
-                curve: Curves.easeOutBack,
-              );
-        },
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.go('/status/create'),
+        backgroundColor: AppColors.primary,
+        child: const Icon(Icons.camera_alt, color: Colors.white),
       ),
     );
   }
-}
 
-/// Individual status list item.
-class _StatusListItem extends StatelessWidget {
-  const _StatusListItem({
-    required this.status,
-    required this.statusCount,
-    required this.hasUnviewed,
-    required this.onTap,
-  });
-
-  final Status status;
-  final int statusCount;
-  final bool hasUnviewed;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _statusItem(BuildContext context, String name, String time, bool isViewed, int count) {
     return ListTile(
-      leading: StatusRing(
-        segmentCount: statusCount,
-        isViewed: !hasUnviewed,
-        size: AppDimensions.avatarMd + AppDimensions.statusRingWidth * 4,
-        ringWidth: AppDimensions.statusRingWidth,
-        gap: AppDimensions.statusRingGap,
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.all(
-            AppDimensions.statusRingWidth * 2 + AppDimensions.statusRingGap,
-          ),
-          child: ProfileAvatar(
-            name: status.userName ?? 'User',
-            imageUrl: status.userPhotoUrl,
-            size: AvatarSize.md,
-          ),
-        ),
+      leading: ProfileAvatar(
+        name: name,
+        size: AvatarSize.md,
+        showStatusRing: true,
+        isStatusViewed: isViewed,
+        statusSegmentCount: count,
       ),
-      title: Text(
-        status.userName ?? 'User',
-        style: context.textTheme.bodyMedium?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      subtitle: Text(
-        _statusSubtitle,
-        style: context.textTheme.bodySmall?.copyWith(
-          color: context.colorScheme.onSurfaceVariant,
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      onTap: onTap,
+      title: Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
+      subtitle: Text(time, style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+      onTap: () => context.go('/status/view/$name'),
     );
-  }
-
-  String get _statusSubtitle {
-    if (status.type == StatusMediaType.text && status.text != null) {
-      return status.text!;
-    }
-    final time = DateFormatter.formatRelativeTime(status.createdAt);
-    if (status.type == StatusMediaType.image) return 'Photo \u00b7 $time';
-    if (status.type == StatusMediaType.video) return 'Video \u00b7 $time';
-    return time;
   }
 }
