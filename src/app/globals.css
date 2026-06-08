@@ -1,0 +1,313 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Zaxo custom colors */
+  --color-zaxo-primary: #7C3AED;
+  --color-zaxo-primary-light: #A78BFA;
+  --color-zaxo-primary-dark: #5B21B6;
+  --color-zaxo-secondary: #06D6A0;
+  --color-zaxo-secondary-light: #34D399;
+  --color-zaxo-tertiary: #F72585;
+  --color-zaxo-bg: #0F0F1A;
+  --color-zaxo-surface: #1A1A2E;
+  --color-zaxo-surface-variant: #252540;
+  --color-zaxo-border: #3A3A5C;
+  --color-zaxo-text: #FFFFFF;
+  --color-zaxo-text-secondary: #B0B0C3;
+  --color-zaxo-online: #06D6A0;
+  --color-zaxo-unread: #F72585;
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: #0F0F1A;
+  --foreground: #FFFFFF;
+  --card: #1A1A2E;
+  --card-foreground: #FFFFFF;
+  --popover: #1A1A2E;
+  --popover-foreground: #FFFFFF;
+  --primary: #7C3AED;
+  --primary-foreground: #FFFFFF;
+  --secondary: #06D6A0;
+  --secondary-foreground: #0F0F1A;
+  --muted: #252540;
+  --muted-foreground: #B0B0C3;
+  --accent: #F72585;
+  --accent-foreground: #FFFFFF;
+  --destructive: #EF4444;
+  --border: #3A3A5C;
+  --input: #252540;
+  --ring: #7C3AED;
+  --chart-1: #7C3AED;
+  --chart-2: #06D6A0;
+  --chart-3: #F72585;
+  --chart-4: #A78BFA;
+  --chart-5: #34D399;
+  --sidebar: #1A1A2E;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #7C3AED;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #252540;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #3A3A5C;
+  --sidebar-ring: #7C3AED;
+}
+
+.dark {
+  --background: #0F0F1A;
+  --foreground: #FFFFFF;
+  --card: #1A1A2E;
+  --card-foreground: #FFFFFF;
+  --popover: #1A1A2E;
+  --popover-foreground: #FFFFFF;
+  --primary: #7C3AED;
+  --primary-foreground: #FFFFFF;
+  --secondary: #06D6A0;
+  --secondary-foreground: #0F0F1A;
+  --muted: #252540;
+  --muted-foreground: #B0B0C3;
+  --accent: #F72585;
+  --accent-foreground: #FFFFFF;
+  --destructive: #EF4444;
+  --border: #3A3A5C;
+  --input: #252540;
+  --ring: #7C3AED;
+  --chart-1: #7C3AED;
+  --chart-2: #06D6A0;
+  --chart-3: #F72585;
+  --chart-4: #A78BFA;
+  --chart-5: #34D399;
+  --sidebar: #1A1A2E;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #7C3AED;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #252540;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #3A3A5C;
+  --sidebar-ring: #7C3AED;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Custom Zaxo styles */
+@layer utilities {
+  .glass {
+    background: rgba(26, 26, 46, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(122, 58, 237, 0.15);
+  }
+
+  .glass-strong {
+    background: rgba(26, 26, 46, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(122, 58, 237, 0.2);
+  }
+
+  .glass-light {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .gradient-primary {
+    background: linear-gradient(135deg, #7C3AED 0%, #F72585 100%);
+  }
+
+  .gradient-secondary {
+    background: linear-gradient(135deg, #06D6A0 0%, #7C3AED 100%);
+  }
+
+  .gradient-mesh {
+    background: 
+      radial-gradient(ellipse at 20% 50%, rgba(124, 58, 237, 0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, rgba(6, 214, 160, 0.1) 0%, transparent 50%),
+      radial-gradient(ellipse at 40% 80%, rgba(247, 37, 133, 0.1) 0%, transparent 50%);
+  }
+
+  .text-gradient {
+    background: linear-gradient(135deg, #7C3AED 0%, #F72585 50%, #06D6A0 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-gradient-purple {
+    background: linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .glow-purple {
+    box-shadow: 0 0 20px rgba(124, 58, 237, 0.3), 0 0 40px rgba(124, 58, 237, 0.1);
+  }
+
+  .glow-green {
+    box-shadow: 0 0 12px rgba(6, 214, 160, 0.4), 0 0 24px rgba(6, 214, 160, 0.15);
+  }
+
+  .glow-pink {
+    box-shadow: 0 0 12px rgba(247, 37, 133, 0.4), 0 0 24px rgba(247, 37, 133, 0.15);
+  }
+
+  .glow-text-purple {
+    text-shadow: 0 0 20px rgba(124, 58, 237, 0.5);
+  }
+
+  .neu-raised {
+    box-shadow: 
+      6px 6px 12px rgba(0, 0, 0, 0.4),
+      -6px -6px 12px rgba(60, 60, 100, 0.15);
+  }
+
+  .neu-inset {
+    box-shadow: 
+      inset 4px 4px 8px rgba(0, 0, 0, 0.4),
+      inset -4px -4px 8px rgba(60, 60, 100, 0.1);
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(122, 58, 237, 0.3) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: rgba(122, 58, 237, 0.3);
+    border-radius: 3px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: rgba(122, 58, 237, 0.5);
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.05) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .animate-pulse-glow {
+    animation: pulseGlow 2s ease-in-out infinite;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 20px rgba(124, 58, 237, 0.3); }
+    50% { box-shadow: 0 0 40px rgba(124, 58, 237, 0.6), 0 0 60px rgba(247, 37, 133, 0.3); }
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-20px); }
+  }
+
+  .animate-bounce-dot {
+    animation: bounceDot 1.4s infinite ease-in-out both;
+  }
+
+  @keyframes bounceDot {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+  }
+
+  .animate-typing {
+    animation: typing 1.5s infinite;
+  }
+
+  @keyframes typing {
+    0% { opacity: 0.3; }
+    50% { opacity: 1; }
+    100% { opacity: 0.3; }
+  }
+
+  .animate-ring-pulse {
+    animation: ringPulse 2s ease-out infinite;
+  }
+
+  @keyframes ringPulse {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  .message-bubble-sent {
+    background: linear-gradient(135deg, #7C3AED 0%, #9333EA 100%);
+    border-radius: 16px 4px 16px 16px;
+  }
+
+  .message-bubble-received {
+    background: #252540;
+    border-radius: 4px 16px 16px 16px;
+  }
+}

@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  name        String
+  avatar      String?
+  phone       String?
+  about       String   @default("Hey there! I am using Zaxo")
+  isOnline    Boolean  @default(false)
+  lastSeen    DateTime @default(now())
+  publicKey   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sentMessages     Message[]   @relation("SentMessages")
+  receivedMessages Message[]   @relation("ReceivedMessages")
+  chats            ChatMember[]
+  callsInitiated   Call[]      @relation("CallInitiator")
+  callsReceived    Call[]      @relation("CallReceiver")
+  statuses         Status[]
+  statusViews      StatusView[]
+}
+
+model Chat {
+  id              String   @id @default(cuid())
+  isGroup         Boolean  @default(false)
+  groupName       String?
+  groupAvatar     String?
+  groupDescription String?
+  lastMessageAt   DateTime @default(now())
+  lastMessagePreview String?
+  lastMessageSender   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  members   ChatMember[]
+  messages  Message[]
+}
+
+model ChatMember {
+  id     String @id @default(cuid())
+  chatId String
+  userId String
+  role   String @default("member")
+  isPinned Boolean @default(false)
+  isMuted  Boolean @default(false)
+  isArchived Boolean @default(false)
+  unreadCount Int @default(0)
+  joinedAt DateTime @default(now())
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  chatId    String
+  senderId  String
+  type      String   @default("text")
+  content   String?
+  mediaUrl  String?
+  mediaType String?
+  replyToId String?
+  isStarred Boolean  @default(false)
+  isDeleted Boolean  @default(false)
+  status    String   @default("sent")
+  createdAt DateTime @default(now())
+
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender    User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiver  User?    @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  receiverId String?
+  replyTo   Message? @relation("MessageReplies", fields: [replyToId], references: [id])
+  replies   Message[] @relation("MessageReplies")
+}
+
+model Call {
+  id         String   @id @default(cuid())
+  callerId   String
+  receiverId String
+  type       String   @default("audio")
+  status     String   @default("ringing")
+  startTime  DateTime?
+  endTime    DateTime?
+  duration   Int?
+  createdAt  DateTime @default(now())
+
+  caller   User @relation("CallInitiator", fields: [callerId], references: [id])
+  receiver User @relation("CallReceiver", fields: [receiverId], references: [id])
+}
+
+model Status {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   @default("text")
+  mediaUrl  String?
+  caption   String?
+  text      String?
+  bgColor   String?
+  font      String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  views  StatusView[]
+}
+
+model StatusView {
+  id       String   @id @default(cuid())
+  statusId String
+  userId   String
+  viewedAt DateTime @default(now())
+
+  status Status @relation(fields: [statusId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([statusId, userId])
+}
+
+model Contact {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Newsletter {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}

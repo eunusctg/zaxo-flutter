@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="zGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="50%" stop-color="#9333EA"/>
+      <stop offset="100%" stop-color="#06D6A0"/>
+    </linearGradient>
+    <linearGradient id="zFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#F0EAFF"/>
+      <stop offset="100%" stop-color="#06D6A0"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded square background -->
+  <rect x="2" y="2" width="60" height="60" rx="14" ry="14" fill="#0F0F1A"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" ry="14" fill="none" stroke="url(#zGrad)" stroke-width="2" opacity="0.6"/>
+  <!-- Stylized Z -->
+  <path d="
+    M 18 16
+    L 46 16
+    L 46 22
+    L 27 42
+    L 46 42
+    L 46 48
+    L 18 48
+    L 18 42
+    L 37 22
+    L 18 22
+    Z
+  " fill="url(#zFill)"/>
+</svg>
